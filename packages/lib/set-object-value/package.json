@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "set-object-value",
   "repository": {
     "type": "git",
@@ -8,19 +8,23 @@
   },
   "homepage": "https://github.com/react-atomic/react-atomic-organism/tree/main/packages/lib/set-object-value",
   "description": "set object nested value",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "require": "./build/cjs/src/index.js",
+      "import": "./build/es/src/index.mjs"
+    }
+  },
+  "types": "./types/index.d.ts",
   "main": "./build/cjs/src/index.js",
   "module": "./build/es/src/index.mjs",
-  "exports": {
-    "require": "./build/cjs/src/index.js",
-    "import": "./build/es/src/index.mjs"
-  },
   "keywords": [],
   "author": "Hill <hill@kimo.com>",
   "license": "MIT",
   "dependencies": {},
   "devDependencies": {
-    "@babel/cli": "^8.0.6",
-    "@babel/core": "^8.0.9",
+    "@babel/cli": "^8.1.0",
+    "@babel/core": "^8.1.2",
     "chai": "*",
     "mocha": "*",
     "typescript": "^7.0.2"
@@ -37,7 +41,6 @@
     "test": "npm run build && npm run mocha",
     "prepublishOnly": "npm run test"
   },
-  "types": "./types/index.d.ts",
   "files": [
     "types",
     "build",
