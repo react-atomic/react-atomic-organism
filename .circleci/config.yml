@@ -14,8 +14,9 @@ jobs:
       - checkout
       - node/install:
           node-version: "24"
-          install-yarn: true
-      #   yarn-version: "1.22.18"
+      - run:
+          name: Install Bun
+          command: npm install -g bun
       - run:
           name: "Display information"
           command: |
@@ -28,17 +29,18 @@ jobs:
             echo "## NPM Version: "
             npm -v
             echo ""
-            echo "## YARN Version: "
-            yarn -v
+            echo "## Bun Version: "
+            bun -v
       - run:
-          name: Run YARN tests
+          name: Run Bun tests
           command: |
-            yarn --ignore-engines \
+            bun ci \
             && cd << parameters.test-dir >> \
-            && yarn --ignore-engines \
+            && bun ci \
+            && mkdir -p test_output \
             && grep -q '"test:report":' ./package.json \
-            && yarn run test:report \
-            || yarn test
+            && bun run test:report \
+            || bun run test
       - store_test_results:
           path: << parameters.test-dir >>/test_output
 

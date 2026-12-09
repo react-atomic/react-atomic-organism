@@ -1,6 +1,5 @@
 import { useState } from "react";
-
-import { expect } from "chai";
+import { describe, expect, it } from "bun:test";
 import { render, act } from "reshow-unit";
 
 import RadioGroup from "../RadioGroup";
@@ -8,7 +7,7 @@ import RadioGroup from "../RadioGroup";
 describe("Test Radio Group Component", () => {
   it("test simple", () => {
     const wrapper = render(<RadioGroup options={[]} name="" />);
-    expect(wrapper.html()).to.have.string("div");
+    expect(wrapper.html()).toContain("div");
   });
 
   it("test pass empty", () => {
@@ -25,7 +24,7 @@ describe("Test Radio Group Component", () => {
       );
     };
     const wrapper = render(<Comp />);
-    expect(uFake.getValue()).to.equal("");
+    expect(uFake.getValue()).toBe("");
   });
 
   it("test set default value", async () => {
@@ -49,11 +48,11 @@ describe("Test Radio Group Component", () => {
       );
     };
     const wrapper = render(<Comp />);
-    expect(uFake.getValue()).to.be.undefined;
+    expect(uFake.getValue()).toBeUndefined();
     await act(() => uFakeSet("a"));
-    expect(uFake.getValue()).to.equal("a");
+    expect(uFake.getValue()).toBe("a");
     await act(() => uFakeSet("b"));
-    expect(uFake.getValue()).to.equal("a");
+    expect(uFake.getValue()).toBe("a");
   });
 
   it("test getValue not found", () => {
@@ -70,6 +69,6 @@ describe("Test Radio Group Component", () => {
       );
     };
     const wrapper = render(<Comp />);
-    expect(uFake.getValue()).to.be.undefined;
+    expect(uFake.getValue()).toBeUndefined();
   });
 });

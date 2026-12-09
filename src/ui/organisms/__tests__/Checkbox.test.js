@@ -1,9 +1,8 @@
-import { expect } from "chai";
+import { afterEach, describe, expect, it, mock } from "bun:test";
 import {
   act,
   render,
   simulateEvent,
-  getSinon,
   screen,
   waitFor,
   cleanIt,
@@ -15,28 +14,28 @@ describe("Test Checkbox Component", () => {
   afterEach(() => cleanIt());
 
   it("test without disabled", async () => {
-    const uTestClick = getSinon().spy(() => {});
+    const uTestClick = mock(() => {});
     render(<Checkbox checked afterClick={uTestClick} label="foo" />);
     const user = simulateEvent();
     const checkbox = screen().getByLabelText("foo");
-    expect(checkbox.checked).to.be.true;
+    expect(checkbox.checked).toBe(true);
     await act(() => user.click(checkbox), 30);
     await waitFor(() => {
-      expect(uTestClick.called).to.be.true;
-      expect(checkbox.checked).to.be.false;
+      expect(uTestClick).toHaveBeenCalled();
+      expect(checkbox.checked).toBe(false);
     });
   });
 
   it("test disabled", async () => {
-    const uTestClick = getSinon().spy(() => {});
+    const uTestClick = mock(() => {});
     render(<Checkbox checked disabled afterClick={uTestClick} label="foo" />);
     const user = simulateEvent();
     const checkbox = screen().getByLabelText("foo");
-    expect(checkbox.checked).to.be.true;
+    expect(checkbox.checked).toBe(true);
     await act(() => user.click(checkbox));
     await waitFor(() => {
-      expect(uTestClick.called).to.be.false;
-      expect(checkbox.checked).to.be.true;
+      expect(uTestClick).not.toHaveBeenCalled();
+      expect(checkbox.checked).toBe(true);
     });
   });
 });

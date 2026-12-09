@@ -1,7 +1,6 @@
 //@ts-check
 import { useRef, useEffect } from "react";
-
-import { expect } from "chai";
+import { describe, expect, it } from "bun:test";
 import { render } from "reshow-unit";
 
 import { Filter } from "../Filter";
@@ -12,7 +11,7 @@ describe("Test Filter Component", () => {
     const comp = <Filter component={Comp} />;
     const wrapper = render(comp);
     const html = wrapper.html();
-    expect(html).to.have.string("div");
+    expect(html).toContain("div");
   });
 
   it("test ref", () => {
@@ -20,12 +19,12 @@ describe("Test Filter Component", () => {
     const FComp = () => {
       const el = useRef();
       useEffect(() => {
-        expect(null != el.current).to.be.true;
+        expect(el.current != null).toBe(true);
       }, []);
       return <Filter component={Comp} ref={el} />;
     };
     const wrapper = render(<FComp />);
     const html = wrapper.html();
-    expect(html).to.have.string("div");
+    expect(html).toContain("div");
   });
 });

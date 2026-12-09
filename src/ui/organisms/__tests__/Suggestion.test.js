@@ -1,6 +1,5 @@
 import { useState } from "react";
-
-import { expect } from "chai";
+import { describe, expect, it } from "bun:test";
 import { render, act } from "reshow-unit";
 
 import Suggestion from "../Suggestion";
@@ -10,7 +9,7 @@ describe("Test Suggestion Component", () => {
     const comp = <Suggestion />;
     const wrapper = render(comp);
     const html = wrapper.html();
-    expect(html).to.have.string("div");
+    expect(html).toContain("div");
   });
 
   it("test set default value", async () => {
@@ -30,9 +29,9 @@ describe("Test Suggestion Component", () => {
 
     render(<Comp />);
     await act(() => uFakeSet("a"));
-    expect(uFake.getValue()).to.equal("a");
+    expect(uFake.getValue()).toBe("a");
     await act(() => uFakeSet("b"));
-    expect(uFake.getValue()).to.equal("a");
-    expect(uFake.props["data-value"]).to.equal("b");
+    expect(uFake.getValue()).toBe("a");
+    expect(uFake.props["data-value"]).toBe("b");
   });
 });

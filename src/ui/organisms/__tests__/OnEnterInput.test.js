@@ -1,8 +1,7 @@
-import { expect } from "chai";
+import { afterEach, describe, expect, it, mock } from "bun:test";
 import {
   render,
   simulateEvent,
-  getSinon,
   screen,
   waitFor,
   cleanIt,
@@ -14,13 +13,13 @@ describe("OnEnterInput test", () => {
   afterEach(() => cleanIt());
 
   it("simple test", async () => {
-    const uTestOnEnter = getSinon().spy((e) => {});
+    const uTestOnEnter = mock((e) => {});
     const wrapper = render(<OnEnterInput role="dom" onEnter={uTestOnEnter} />);
     const dom = screen().getByRole("dom");
     const user = simulateEvent();
     await user.type(dom, "{enter}");
     await waitFor(() => {
-      expect(uTestOnEnter.called).to.be.true;
+      expect(uTestOnEnter).toHaveBeenCalled();
     });
   });
 });
