@@ -16,6 +16,22 @@ const getJson = (text) => {
   return json || {};
 };
 
+/**
+ * Revive a stringified function sent over the worker boundary
+ * (storeCallback stringifies params.workerCallback with `wcb + ""`).
+ * eval is the only way to rebuild a function from a string here; guarded so
+ * a malformed string logs instead of killing the message loop.
+ */
+const reviveWorkerCallback = (strWcb) => {
+  let wcb;
+  try {
+    wcb = eval("(" + strWcb + ")");
+  } catch (e) {
+    console.error("workerCallback is not a valid function string.", e);
+  }
+  return "function" === typeof wcb ? wcb : null;
+};
+
 const oNonWorker = new nonWorker((e) => {
   const data = get(e, ["data"]);
   switch (data.type) {
@@ -29,6 +45,12 @@ const oNonWorker = new nonWorker((e) => {
       ajaxGet(data);
       break;
     case "ajaxPost":
+    case "ajaxDelete":
+    case "ajaxHead":
+    case "ajaxPatch":
+    case "ajaxPut":
+      // The store sets params.method (delete/head/patch/put) before posting;
+      // ajaxPost switches on it below.
       ajaxPost(data);
       break;
   }
@@ -37,10 +59,21 @@ const post = (payload) => {
   const strWcb = get(payload, ["params", "workerCallback"]);
   const parseIni = get(payload, ["params", "ini"]);
   const text = get(payload, ["params", "text"]);
-  payload.params.json = parseIni ? nest(ini(text), "_") : getJson(text);
+  if (parseIni) {
+    try {
+      payload.params.json = nest(ini(text), "_");
+    } catch (e) {
+      console.error("Failed to parse ini response.", e);
+      payload.params.json = getJson(text);
+    }
+  } else {
+    payload.params.json = getJson(text);
+  }
   if (strWcb) {
-    const wcb = eval("(" + strWcb + ")");
-    payload = wcb(payload);
+    const wcb = reviveWorkerCallback(strWcb);
+    if (wcb) {
+      payload = wcb(payload);
+    }
   }
   oNonWorker.post.call(this, payload);
 };

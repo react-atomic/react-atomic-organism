@@ -12,6 +12,30 @@ import callfunc from "call-func";
 import ajaxStore, { ajaxDispatch, getRawUrl } from "../../stores/ajaxStore";
 import isRunAjax from "../../isRunAjax";
 
+/**
+ * @typedef {import("reshow-build").Component} Component
+ */
+
+/**
+ * Props for {@link AjaxForm}.
+ *
+ * @typedef {object} AjaxFormProps
+ * @property {Component} [component] Element to render (default "form").
+ * @property {string} [action] Submit URL, wins over `path`.
+ * @property {string} [path] Route path appended to the store baseUrl.
+ * @property {boolean} [stop] Disable submit handling entirely.
+ * @property {boolean} [updateUrl] Push the URL into history after a GET submit (default false).
+ * @property {function} [callback] Success callback (json, text, response).
+ * @property {function} [errorCallback] Error callback.
+ * @property {function} [beforeSubmit] Run before dispatch; return false to pause the submit.
+ * @property {function} [afterSubmit] Run after dispatch.
+ */
+
+/**
+ * Resolve the form action from `action` or `path` + store baseUrl.
+ * @param {{action?: string, path?: string}} props
+ * @returns {string|null}
+ */
 const getFormAction = ({ action, path }) => {
   if (action) {
     return action;
@@ -25,6 +49,12 @@ const getFormAction = ({ action, path }) => {
   return null;
 };
 
+/**
+ * A form that submits through the ajax store (ajaxGet/ajaxPost) instead of a
+ * full page load. Serializes with form-serialize-js; beforeSubmit can veto.
+ *
+ * @type {React.ForwardRefExoticComponent<React.PropsWithoutRef<AjaxFormProps> & React.RefAttributes<any>>}
+ */
 const AjaxForm = forwardRef((props, ref) => {
   const {
     stop = false,

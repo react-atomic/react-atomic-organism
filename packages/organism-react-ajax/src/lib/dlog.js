@@ -2,6 +2,21 @@
 // http://ddo.github.io/dlog
 // (c) 2014 Ddo <http://ddo.me>
 
+/**
+ * Console logger with levels, colors and table output.
+ * Callable both as `new dlog(opts)` and `dlog(opts)`.
+ *
+ * @typedef {object} DlogOptions
+ * @property {string} [name] Logger name shown in console prefix (default "DLOG").
+ * @property {keyof typeof dlog.prototype.level_map} [level] One of trace|debug|info|warn|error|silent (default "info").
+ * @property {number} [size] CSS font-size for console output (default 14).
+ *
+ * @typedef {{[level: string]: number}} DlogLevelMap
+ *
+ * @param {DlogOptions} [opts]
+ * @this {{name: string, level: string, level_no: number, size: number, setName: Function, setLevel: Function, setSize: Function}}
+ * @returns {dlog} New dlog instance (also when called without `new`).
+ */
 function dlog(opts) {
   if (!(this instanceof dlog)) {
     return new dlog(opts);
@@ -19,22 +34,40 @@ function dlog(opts) {
   this.setSize(opts.size);
 }
 
+/**
+ * Set the logger name shown in the console prefix.
+ * @param {string} [name]
+ * @returns {string}
+ */
 dlog.prototype.setName = function (name) {
   this.name = name || "DLOG";
   return this.name;
 };
 
+/**
+ * Set the minimum level to log. Unknown levels fall back to "info".
+ * @param {string} [level]
+ * @returns {string}
+ */
 dlog.prototype.setLevel = function (level) {
   this.level = level ? (this.level_map[level] ? level : "info") : "info";
   this.level_no = this.level_map[this.level];
   return this.level;
 };
 
+/**
+ * Set the CSS font-size of the console output.
+ * @param {number} [size]
+ * @returns {number}
+ */
 dlog.prototype.setSize = function (size) {
   this.size = size ? size : 14;
   return this.size;
 };
 
+/**
+ * @type {DlogLevelMap}
+ */
 dlog.prototype.level_map = {
   trace: 1,
   debug: 2,
@@ -44,6 +77,9 @@ dlog.prototype.level_map = {
   silent: 6,
 };
 
+/**
+ * @type {Record<string, string>}
+ */
 dlog.prototype.color_map = {
   name: "cyan",
   trace: "black",
@@ -53,6 +89,11 @@ dlog.prototype.color_map = {
   error: "red",
 };
 
+/**
+ * Build the CSS style string for a console prefix segment.
+ * @param {string} [level]
+ * @returns {string}
+ */
 dlog.prototype.getCSS = function (level) {
   if (!this.color_map[level]) {
     level = "info";
@@ -62,6 +103,12 @@ dlog.prototype.getCSS = function (level) {
     : "font-size: " + this.size + "px";
 };
 
+/**
+ * Log `data` if `level` passes the configured minimum level.
+ * @param {string} level
+ * @param {any[]} data
+ * @returns {void}
+ */
 dlog.prototype.log = function (level, data) {
   if (level === "silent") {
     return;
@@ -71,6 +118,12 @@ dlog.prototype.log = function (level, data) {
   }
 };
 
+/**
+ * Write `data` to the console (table output for array-of-objects data).
+ * @param {string} level
+ * @param {any[]} data
+ * @returns {void}
+ */
 dlog.prototype.show = function (level, data) {
   const keys = function (o) {
     o = o || {};
@@ -134,22 +187,47 @@ dlog.prototype.show = function (level, data) {
   }
 };
 
+/**
+ * Log at "trace" level.
+ * @param {...any} args
+ * @returns {void}
+ */
 dlog.prototype.trace = function () {
   this.log("trace", arguments);
 };
 
+/**
+ * Log at "debug" level.
+ * @param {...any} args
+ * @returns {void}
+ */
 dlog.prototype.debug = function () {
   this.log("debug", arguments);
 };
 
+/**
+ * Log at "info" level.
+ * @param {...any} args
+ * @returns {void}
+ */
 dlog.prototype.info = function () {
   this.log("info", arguments);
 };
 
+/**
+ * Log at "warn" level.
+ * @param {...any} args
+ * @returns {void}
+ */
 dlog.prototype.warn = function () {
   this.log("warn", arguments);
 };
 
+/**
+ * Log at "error" level.
+ * @param {...any} args
+ * @returns {void}
+ */
 dlog.prototype.error = function () {
   this.log("error", arguments);
 };

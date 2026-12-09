@@ -11,9 +11,16 @@ import { KEYS, REAL_TIME_URL, REAL_TIME_DATA_KEY } from "reshow-constant";
 /**
  * @typedef {import("reshow-flux-base").ActionObject} ActionObject
  * @typedef {import("reshow-flux").StateMap} StateMap
+ * @typedef {Worker|typeof import("non-worker").default} nonWorker
  */
 
 const empty = () => {};
+/**
+ * Registered callback/errorCallback store: params carry string keys ("cb…"/"err…")
+ * over the wire to the worker; the real functions live here, looked up and
+ * deleted (one-shot) in getCallback.
+ * @type {Record<string, Function>|Array}
+ */
 const Callbacks = [];
 let wsAuth = Map();
 let gWorker;
@@ -24,16 +31,20 @@ let fakeWorker = false;
 let isWorkerReady;
 
 /**
- * @param {any} s
+ * @param {string} s
  * @returns {boolean}
  */
 const hasUrl = (s) => !!s && "#" !== s && "?" !== s;
 
 /**
- * @param {any} worker
+ * Listen to worker messages: a "ready" message marks the worker usable;
+ * anything else is re-dispatched to the store as a "callback" action.
+ *
+ * @param {Worker|nonWorker} worker A real Worker or the non-worker fake.
+ * @returns {void}
  */
 const initAjaxWorkerEvent = (worker) => {
-  worker.addEventListener(
+  /** @type any */ (worker).addEventListener(
     "message",
     /**
      * @param {MessageEvent} e
@@ -65,7 +76,7 @@ const initAjaxWorkerEvent = (worker) => {
 const initFakeWorker = (cb) => {
   import("../worker").then((workerObject) => {
     fakeWorker = getDefault(workerObject);
-    initAjaxWorkerEvent(fakeWorker);
+    initAjaxWorkerEvent(/** @type any */ (fakeWorker));
     if (!gWorker) {
       gWorker = fakeWorker;
     }
@@ -204,16 +215,76 @@ const cookAjaxUrl = (params, ajaxUrl, globalHeaders) => {
   return urls[0];
 };
 
+/**
+ * Same JSON parsing the worker applies to response text.
+ * @param {string} text
+ */
+const parseJson = (text) => {
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch (e) {}
+  return json || {};
+};
+
+/**
+ * Run a request through a pluggable transport (see lib/fetchTransport)
+ * instead of the worker, then feed the result back as a "callback" action,
+ * the same shape the worker posts.
+ * @param {Function} transport
+ * @param {ActionObject} action
+ * @returns {void}
+ */
+const runTransport = (transport, action) => {
+  const params = /** @type any */ (action.params) || {};
+  Promise.resolve()
+    .then(() => transport(action))
+    .then(
+      (result) => result,
+      (error) => ({
+        text: "",
+        response: { ok: false, status: 0, error: String((error && error.message) || error) },
+      })
+    )
+    .then((result) => {
+      // null: superseded by a newer request with the same params.id.
+      if (!result) return;
+      const text = get(result, ["text"], "");
+      const json = get(result, ["json"]);
+      ajaxDispatch(
+        /** @type any */ ({
+          ...action,
+          sourceType: action.type,
+          type: "callback",
+          params: {
+            ...params,
+            text,
+            response: get(result, ["response"], {}),
+            json: null != json ? json : parseJson(text),
+          },
+        })
+      );
+    });
+};
+
 class handleAjax {
   /**
+   * Actions queued until the (fake) worker finishes initializing.
    * @type {ActionObject[]}
    */
   queue = [];
 
   /**
    * @param {ActionObject} data
+   * @param {function} [transport] state-level transport (params.transport wins)
    */
-  worker(data) {
+  worker(data, transport) {
+    const run = get(data, ["params", "transport"]) || transport;
+    if ("function" === typeof run) {
+      delete /** @type any */ (data.params).transport;
+      runTransport(run, data);
+      return;
+    }
     if (isWorkerReady && fakeWorker) {
       const disableWebWorker = get(data, [
         "action",
@@ -352,7 +423,7 @@ class handleAjax {
     } else {
       params.query["--r"] = state.get("staticVersion");
     }
-    this.worker(this.storeCallback(action, ajaxUrl));
+    this.worker(this.storeCallback(action, ajaxUrl), state.get("transport"));
     return state;
   }
 
@@ -367,7 +438,7 @@ class handleAjax {
     }
     const rawUrl = getRawUrl(params);
     const ajaxUrl = cookAjaxUrl(params, rawUrl, state.get("globalHeaders"));
-    this.worker(this.storeCallback(action, ajaxUrl));
+    this.worker(this.storeCallback(action, ajaxUrl), state.get("transport"));
     return state;
   }
 
@@ -450,7 +521,9 @@ const oAjax = new handleAjax();
 
 /**
  * @typedef {Object} AjaxStore
- * @property {function} urlDispatch
+ * @property {(action: {type: string, url: string}) => void} urlDispatch
+ *   Overridable by registerHistory() (lib/history); pushes updateUrl targets
+ *   into the browser history stack.
  */
 
 /**
@@ -479,7 +552,10 @@ const [store, ajaxDispatch] = AjaxStore(
       case "ajaxHead":
       case "ajaxPatch":
       case "ajaxPut":
+        // Normalize to the ajaxPost path; the transport/worker reads
+        // params.method (see worker.js ajaxPost switch).
         set(action, ["params", "method"], type.substring(4).toLowerCase());
+      // eslint-disable-next-line no-fallthrough
       case "ajaxPost":
         return oAjax.ajaxPost(state, action);
       case "urlChange":

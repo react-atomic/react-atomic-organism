@@ -15,7 +15,35 @@ import ajaxStore, {
   hasUrl,
 } from "../../stores/ajaxStore";
 import isRunAjax from "../../isRunAjax";
+import isPlainClick from "../../lib/isPlainClick";
 
+/**
+ * @typedef {import("reshow-build").Component} Component
+ */
+
+/**
+ * Props for {@link AjaxLink}.
+ *
+ * @typedef {object} AjaxLinkProps
+ * @property {Component} [component] Element to render (default "a").
+ * @property {string} [href] Target URL, wins over `path`.
+ * @property {string} [path] Route path appended to the store baseUrl.
+ * @property {boolean} [updateUrl] Push the URL into history (default true).
+ * @property {boolean} [disableRandom] Disable random cache-busting param.
+ * @property {boolean} [ajax] Force ajax on/off for this link; defaults to store state.
+ * @property {string} [target] Standard anchor target; "_blank" keeps native behaviour.
+ * @property {function} [callback] Success callback (json, text, response).
+ * @property {function} [errorCallback] Error callback.
+ * @property {boolean} [scrollBack] Scroll to top after navigation.
+ * @property {function} [onClick] Click handler; return false to cancel navigation.
+ * @property {(function|boolean)} [onTouchStart] Touch-start handler; `true` pre-warms the request.
+ */
+
+/**
+ * Resolve the link href from `href` or `path` + store baseUrl.
+ * @param {{href?: string, path?: string}} props
+ * @returns {string|null}
+ */
 const getHref = ({ href, path }) => {
   if (hasUrl(href)) {
     return href;
@@ -74,6 +102,13 @@ const useAjaxLink = (props) => {
 
   const handleClick = useCallback(
     (callback) => (type) => (e) => {
+      if ("click" === type && !isPlainClick(e, e.currentTarget)) {
+        // Cmd/Ctrl/Shift/middle click, other targets, downloads: let the
+        // browser open the link natively (new tab/window, save).
+        isAlreadyTouchStart.current = false;
+        callfunc(callback, [e]);
+        return;
+      }
       let thisHref = href;
       if (!hasUrl(thisHref)) {
         /**
@@ -127,6 +162,13 @@ const useAjaxLink = (props) => {
   };
 };
 
+/**
+ * An anchor (or any component) that routes clicks through the ajax store
+ * instead of full page navigation. Cmd/Ctrl/Shift/middle clicks, "_blank"
+ * targets and download links keep native browser behaviour.
+ *
+ * @type {React.ForwardRefExoticComponent<React.PropsWithoutRef<AjaxLinkProps> & React.RefAttributes<any>>}
+ */
 const AjaxLink = forwardRef((props, ref) => {
   const { expose, component, rest, target, href, path, onTouchStart, onClick } =
     useAjaxLink(props);

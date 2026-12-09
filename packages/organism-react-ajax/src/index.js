@@ -12,3 +12,9 @@ export {
 
 // Util
 export { default as formSerialize } from "form-serialize-js";
+export { default as isPlainClick } from "./lib/isPlainClick";
+export {
+  default as fetchTransport,
+  createFetchTransport,
+} from "./lib/fetchTransport";
+export { registerHistory, interceptLinks } from "./lib/history";
